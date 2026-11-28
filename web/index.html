@@ -1,0 +1,774 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="data:,">
+<title>Lectern · syllabus to video lectures</title>
+<style>
+  @font-face { font-family: "Inter"; src: url("/assets/fonts/Inter-Regular.otf"); font-weight: 400; }
+  @font-face { font-family: "Inter"; src: url("/assets/fonts/Inter-Medium.otf"); font-weight: 500; }
+  @font-face { font-family: "Inter"; src: url("/assets/fonts/Inter-SemiBold.otf"); font-weight: 600; }
+  @font-face { font-family: "Inter Display"; src: url("/assets/fonts/InterDisplay-Bold.otf"); font-weight: 700; }
+
+  :root {
+    --board: #243a32;
+    --board-deep: #1a2b25;
+    --board-raised: #2b443b;
+    --line: #355047;
+    --chalk: #efebdf;
+    --chalk-soft: #bcc9bf;
+    --chalk-dim: #87a194;
+    --yellow: #f2d378;
+    --error: #ec9d8e;
+    --r: 14px;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; min-height: 100%; }
+  body { background: var(--board); color: var(--chalk); font: 400 16px/1.55 Inter, system-ui, sans-serif; }
+  button, input, select, textarea { font: inherit; color: inherit; }
+  button { cursor: pointer; }
+  :focus-visible { outline: 3px solid var(--yellow); outline-offset: 2px; border-radius: 6px; }
+  [hidden] { display: none !important; }
+  .muted { color: var(--chalk-dim); }
+  .small { font-size: 14px; }
+  .display { font-family: "Inter Display", Inter, sans-serif; font-weight: 700; letter-spacing: -0.015em; }
+
+  /* ---------- header */
+  header { display: flex; align-items: center; gap: 18px; padding: 18px 32px; border-bottom: 1px solid var(--line); }
+  .brand { font: 700 24px/1 "Inter Display", Inter, sans-serif; background: none; border: 0; padding: 0; }
+  .brand span { box-shadow: inset 0 -5px 0 var(--yellow); }
+  header .demo { margin-left: auto; color: var(--yellow); font-size: 14px; }
+
+  /* ---------- buttons */
+  .btn { background: var(--yellow); color: #1c2a24; border: 0; border-radius: 999px; padding: 11px 22px; font-weight: 600; text-decoration: none; display: inline-flex; align-items: center; gap: 8px; }
+  .btn:disabled { opacity: .55; cursor: progress; }
+  .btn.ghost { background: none; color: var(--chalk); box-shadow: inset 0 0 0 1.5px var(--line); }
+  .btn.ghost:hover { box-shadow: inset 0 0 0 1.5px var(--chalk-dim); }
+  .link { background: none; border: 0; padding: 0; color: var(--chalk-soft); text-decoration: underline; text-underline-offset: 3px; }
+  .link:hover { color: var(--chalk); }
+  .error { color: var(--error); }
+  .warn { color: var(--yellow); }
+
+  /* ---------- landing (3D hero) */
+  body { background: radial-gradient(ellipse 80% 70% at 72% 38%, #2c483e 0%, var(--board) 45%, #1b2c26 100%) fixed; }
+  .hero { position: relative; min-height: calc(100vh - 65px); overflow: hidden; display: flex; align-items: center; }
+  .hero-canvas { position: absolute; inset: 0; opacity: 0; transition: opacity 1.4s ease; }
+  .hero-canvas.ready { opacity: 1; }
+  .hero-canvas canvas { width: 100%; height: 100%; display: block; }
+  .hero-canvas.no-webgl { opacity: .85; background: url(/assets/sample/2.jpg) right 6% center / min(52%, 760px) auto no-repeat; }
+  .hero::before { content: ""; position: absolute; inset: 0; z-index: 1; pointer-events: none;
+    background: linear-gradient(90deg, rgba(27, 44, 38, .94) 0%, rgba(27, 44, 38, .72) 34%, rgba(27, 44, 38, 0) 58%); }
+  .hero-content { position: relative; z-index: 2; width: min(560px, 100%); padding: 56px 0 64px 56px; }
+  .hero h1 { font-size: clamp(42px, 5vw, 72px); line-height: 1.0; margin: 0 0 20px; }
+  .hero h1 em { font-style: normal; color: var(--yellow); }
+  .hero .lede { color: var(--chalk-soft); font-size: 18px; max-width: 44ch; margin: 0 0 30px; }
+  .glass { background: rgba(24, 40, 34, .55); -webkit-backdrop-filter: blur(16px) saturate(140%); backdrop-filter: blur(16px) saturate(140%);
+    border: 1px solid rgba(239, 235, 223, .13); border-radius: 22px; box-shadow: 0 30px 80px rgba(6, 12, 10, .5), inset 0 1px 0 rgba(255, 255, 255, .06); }
+  .drop { display: block; padding: 28px 28px 26px; transition: border-color .2s, background .2s, transform .2s; }
+  .drop:hover, .drop.over { border-color: rgba(242, 211, 120, .6); }
+  .drop.over { transform: scale(1.015); background: rgba(36, 58, 50, .7); }
+  .drop strong { display: block; font: 700 24px/1.2 "Inter Display", Inter, sans-serif; margin-bottom: 6px; }
+  .drop .muted { font-size: 15px; }
+  .drop .row { margin-top: 18px; }
+  .drop .link { font-size: 14px; }
+  textarea { width: 100%; min-height: 150px; resize: vertical; background: rgba(20, 33, 28, .7); border: 1px solid var(--line); border-radius: var(--r); padding: 14px 16px; margin-top: 14px; }
+  .row { display: flex; gap: 14px; align-items: center; flex-wrap: wrap; margin-top: 14px; }
+  .busy { display: flex; gap: 12px; align-items: center; margin-top: 16px; color: var(--chalk-soft); }
+  .spinner { width: 18px; height: 18px; border-radius: 50%; border: 2.5px solid var(--line); border-top-color: var(--yellow); animation: spin .8s linear infinite; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .hint3d { position: absolute; z-index: 2; right: 32px; bottom: 24px; color: var(--chalk-dim); font-size: 13px; }
+  .below { padding: 8px 56px 64px; max-width: 1500px; }
+  .hero-content > * { animation: rise .9s cubic-bezier(.2, .7, .2, 1) both; }
+  .hero-content > :nth-child(2) { animation-delay: .08s; }
+  .hero-content > :nth-child(3) { animation-delay: .16s; }
+  @keyframes rise { from { opacity: 0; transform: translateY(14px); } }
+  @media (max-width: 980px) {
+    .hero { align-items: flex-start; min-height: 0; }
+    .hero::before { background: linear-gradient(180deg, rgba(27, 44, 38, .9) 0%, rgba(27, 44, 38, .6) 55%, rgba(27, 44, 38, .1) 100%); }
+    .hero-content { padding: 32px 20px 300px; }
+    .hint3d { display: none; }
+    .below { padding: 8px 20px 48px; }
+  }
+  .recent { margin-top: 8px; }
+  .recent h2, .side h2, .tabs-title { font: 600 13px/1.2 Inter, sans-serif; color: var(--chalk-dim); margin: 0 0 10px; letter-spacing: .02em; }
+
+  /* ---------- workspace */
+  .work { display: grid; grid-template-columns: 340px minmax(0, 1fr); min-height: calc(100vh - 65px); }
+  .side { border-right: 1px solid var(--line); padding: 24px 22px 40px; position: sticky; top: 0; align-self: start; max-height: 100vh; overflow-y: auto; }
+  .course { font-size: 22px; line-height: 1.2; margin: 0 0 6px; }
+  .search { width: 100%; margin: 16px 0 8px; background: var(--board-deep); border: 1px solid var(--line); border-radius: 999px; padding: 9px 16px; }
+  .search::placeholder { color: var(--chalk-dim); }
+  details.unit { border-top: 1px solid var(--line); padding: 10px 0; }
+  details.unit summary { list-style: none; display: grid; grid-template-columns: 14px 1fr auto; gap: 8px; align-items: baseline; font-weight: 600; padding: 4px 0; }
+  details.unit summary::-webkit-details-marker { display: none; }
+  details.unit summary::before { content: "+"; color: var(--yellow); }
+  details.unit[open] summary::before { content: "–"; }
+  .count { font-weight: 400; font-size: 13px; color: var(--chalk-dim); font-variant-numeric: tabular-nums; }
+  .count.full { color: var(--yellow); }
+  .whole { margin: 8px 0 6px 22px; background: none; border: 1.5px solid var(--line); border-radius: 999px; padding: 6px 13px; font-size: 14px; font-weight: 600; }
+  .whole:hover, .whole.active { border-color: var(--yellow); }
+  .topics { display: flex; flex-direction: column; margin: 4px 0 2px 14px; }
+  .topic { display: grid; grid-template-columns: 34px 1fr 14px; gap: 6px; text-align: left; background: none; border: 0; border-radius: 8px; padding: 7px 8px; color: var(--chalk-soft); }
+  .topic .n { color: var(--chalk-dim); font-size: 13px; font-variant-numeric: tabular-nums; padding-top: 2px; }
+  .topic:hover { background: var(--board-deep); color: var(--chalk); }
+  .topic.active { background: var(--board-deep); color: var(--chalk); box-shadow: inset 3px 0 0 var(--yellow); }
+  .tick { color: var(--yellow); font-size: 13px; }
+  .nomatch { color: var(--chalk-dim); font-size: 14px; padding: 12px 0; }
+  details.library { margin-top: 26px; border-top: 1px solid var(--line); padding-top: 14px; }
+  details.library summary { cursor: pointer; color: var(--chalk-dim); font-size: 13px; font-weight: 600; }
+  .libitem { display: block; width: 100%; text-align: left; background: none; border: 0; padding: 8px 0; border-bottom: 1px solid var(--line); color: var(--chalk-soft); }
+  .libitem:hover { color: var(--chalk); }
+  .libitem small { display: block; color: var(--chalk-dim); font-size: 13px; }
+
+  .stage { padding: 28px 40px 64px; min-width: 0; }
+  .stage-inner { max-width: 1160px; }
+  .kicker { color: var(--chalk-dim); font-size: 14px; }
+  .stage h1 { font-size: clamp(28px, 3vw, 40px); line-height: 1.1; margin: 4px 0 18px; }
+  .screen { aspect-ratio: 16 / 9; width: 100%; border-radius: var(--r); background: var(--board-deep); overflow: hidden; display: grid; place-items: center; box-shadow: 0 18px 48px rgba(8, 16, 13, .45); }
+  .screen video { width: 100%; height: 100%; display: block; background: #000; }
+
+  .screen { position: relative; }
+  .screen canvas.dust { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+  .working { width: min(560px, 84%); position: relative; }
+  .working h2 { font: 600 18px/1.3 Inter, sans-serif; margin: 0 0 4px; }
+  .steps { list-style: none; padding: 0; margin: 20px 0 22px; display: grid; gap: 10px; }
+  .steps li { display: grid; grid-template-columns: 26px 1fr; gap: 10px; align-items: center; color: var(--chalk-dim); }
+  .steps li .dot { width: 22px; height: 22px; border-radius: 50%; border: 2px solid var(--line); display: grid; place-items: center; font-size: 12px; }
+  .steps li.now { color: var(--chalk); font-weight: 500; }
+  .steps li.now .dot { border-color: var(--yellow); border-top-color: transparent; animation: spin 1s linear infinite; }
+  .steps li.done { color: var(--chalk-soft); }
+  .steps li.done .dot { background: var(--yellow); border-color: var(--yellow); color: #1c2a24; }
+  .steps li.done .dot::after { content: "✓"; font-weight: 700; }
+  .bar { height: 6px; border-radius: 6px; background: var(--line); overflow: hidden; }
+  .bar i { display: block; height: 100%; width: 0; background: var(--yellow); transition: width .6s ease; }
+  .detail { margin-top: 12px; font-size: 14px; color: var(--chalk-dim); min-height: 1.4em; }
+
+  .toolbar { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; margin-top: 18px; }
+  .speeds { display: inline-flex; border-radius: 999px; box-shadow: inset 0 0 0 1.5px var(--line); padding: 3px; }
+  .speeds button { background: none; border: 0; border-radius: 999px; padding: 6px 11px; color: var(--chalk-soft); font-size: 14px; }
+  .speeds button.on { background: var(--yellow); color: #1c2a24; font-weight: 600; }
+  .spacer { flex: 1; }
+  .nav { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-top: 22px; }
+  .navbtn { text-align: left; background: var(--board-deep); border: 1px solid var(--line); border-radius: var(--r); padding: 14px 18px; color: var(--chalk); }
+  .navbtn:hover { border-color: var(--chalk-dim); }
+  .navbtn small { display: block; color: var(--chalk-dim); font-size: 13px; margin-bottom: 2px; }
+  .navbtn.next { text-align: right; grid-column: 2; }
+
+  .tabs { display: flex; gap: 6px; margin: 34px 0 0; border-bottom: 1px solid var(--line); }
+  .tabs button { background: none; border: 0; padding: 10px 14px; color: var(--chalk-dim); font-weight: 600; box-shadow: inset 0 -2px 0 transparent; }
+  .tabs button[aria-selected="true"] { color: var(--chalk); box-shadow: inset 0 -2px 0 var(--yellow); }
+  .panel { padding-top: 14px; }
+  .transcript { max-height: 460px; overflow-y: auto; padding-right: 10px; line-height: 1.75; color: var(--chalk-soft); scroll-behavior: smooth; }
+  .transcript p { margin: 0 0 14px; max-width: 78ch; }
+  .transcript span { cursor: pointer; border-radius: 4px; transition: background .2s, color .2s; }
+  .transcript span:hover { color: var(--chalk); }
+  .transcript span.now { background: rgba(242, 211, 120, .16); color: var(--chalk); }
+  .outline ol { padding-left: 22px; color: var(--chalk-soft); margin: 0; }
+  .outline > ol > li { margin-bottom: 14px; }
+  .outline b { color: var(--chalk); font-weight: 600; }
+  .outline ul { margin: 6px 0 0; padding-left: 18px; }
+  .chapters { list-style: none; padding: 0; margin: 0; }
+  .chapters button { width: 100%; display: grid; grid-template-columns: 64px 1fr; gap: 12px; text-align: left; background: none; border: 0; border-bottom: 1px solid var(--line); padding: 11px 8px; color: var(--chalk-soft); }
+  .chapters button:hover { background: var(--board-deep); color: var(--chalk); }
+  .chapters button.now { color: var(--chalk); box-shadow: inset 3px 0 0 var(--yellow); }
+  .chapters time { color: var(--chalk-dim); font-variant-numeric: tabular-nums; }
+
+  .checked { display: flex; gap: 10px; align-items: baseline; flex-wrap: wrap; margin: -6px 0 16px; font-size: 14px; color: var(--chalk-dim); }
+  .checked b { color: var(--yellow); font-weight: 600; }
+  .checked details summary { cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
+  .checked details ul { margin: 8px 0 0; padding-left: 18px; color: var(--chalk-soft); }
+  .tabs { overflow-x: auto; }
+  .tabs button { white-space: nowrap; }
+  .notes { max-width: 80ch; color: var(--chalk-soft); }
+  .notes h3 { font: 700 21px/1.25 "Inter Display", Inter, sans-serif; color: var(--chalk); margin: 28px 0 8px; }
+  .notes .overview { font-size: 17px; color: var(--chalk); border-left: 4px solid var(--yellow); padding-left: 16px; margin: 8px 0 4px; }
+  .notes ul, .notes ol { padding-left: 22px; } .notes li { margin: 4px 0; }
+  .notes dl { display: grid; grid-template-columns: minmax(120px, 30%) 1fr; gap: 8px 18px; }
+  .notes dt { color: var(--chalk); font-weight: 600; } .notes dd { margin: 0; }
+  .notes .box { background: var(--board-deep); border: 1px solid var(--line); border-radius: var(--r); padding: 16px 20px; }
+  .notes .answer { color: #1c2a24; background: var(--yellow); padding: 1px 8px; border-radius: 6px; font-weight: 600; }
+  .figs { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 14px; max-width: none; }
+  .figs figure { margin: 0; } .figs img { width: 100%; border-radius: 10px; display: block; }
+  .figs figcaption { font-size: 13px; color: var(--chalk-dim); margin-top: 6px; }
+  .panelbar { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; margin: 4px 0 8px; }
+  .quiz { max-width: 80ch; }
+  .qcard { background: var(--board-deep); border: 1px solid var(--line); border-radius: var(--r); padding: 18px 20px; margin: 0 0 14px; }
+  .qcard p { margin: 0 0 12px; color: var(--chalk); font-weight: 500; }
+  .opts { display: grid; gap: 8px; }
+  .opt { text-align: left; background: none; border: 1.5px solid var(--line); border-radius: 10px; padding: 10px 14px; color: var(--chalk-soft); display: grid; grid-template-columns: 26px 1fr; }
+  .opt:hover:not(:disabled) { border-color: var(--chalk-dim); color: var(--chalk); }
+  .opt:disabled { cursor: default; }
+  .opt.right { border-color: var(--yellow); color: var(--chalk); background: rgba(242, 211, 120, .1); }
+  .opt.wrong { border-color: var(--error); color: var(--error); }
+  .why { margin: 12px 0 0; font-size: 15px; color: var(--chalk-soft); }
+  .score { font-weight: 600; color: var(--chalk); }
+  .exam .qcard summary { cursor: pointer; color: var(--yellow); font-weight: 600; margin-top: 6px; }
+  .exam .marks { color: var(--chalk-dim); font-size: 13px; font-weight: 400; }
+    .sheet .stopic { border-top: 1px solid var(--line); padding: 14px 0; }
+  .sheet .stopic h4 { margin: 0 0 6px; color: var(--chalk); font-size: 17px; display: flex; gap: 12px; align-items: baseline; }
+  .sheet .stopic h4 button { font-size: 13px; }
+  .formula { font-family: "DejaVu Sans Mono", ui-monospace, monospace; background: var(--board-deep); color: var(--yellow); padding: 2px 8px; border-radius: 6px; margin-right: 8px; display: inline-block; }
+  .empty { max-width: 56ch; padding-top: 18vh; }
+  .empty h1 { margin-bottom: 10px; }
+  .empty p { color: var(--chalk-soft); }
+  label.voice { display: inline-flex; gap: 10px; align-items: center; color: var(--chalk-dim); font-size: 14px; }
+  select { background: var(--board-deep); border: 1px solid var(--line); border-radius: 999px; padding: 8px 14px; color: var(--chalk); }
+
+  @media (max-width: 980px) {
+    .work { grid-template-columns: 1fr; }
+    .side { position: static; max-height: none; border-right: 0; border-bottom: 1px solid var(--line); }
+    .stage { padding: 22px 18px 48px; }
+    header { padding: 16px 20px; }
+    .nav { grid-template-columns: 1fr; }
+    .navbtn.next { grid-column: 1; }
+  }
+  @media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition: none !important; animation: none !important; } }
+</style>
+</head>
+<body>
+<header>
+  <button class="brand" id="home" aria-label="Lectern home"><span>Lectern</span></button>
+  <span class="demo" id="demo" hidden>Demo mode: placeholder lectures, no AI key</span>
+</header>
+<main id="app"></main>
+
+<script type="module" src="/web/hero.js"></script>
+<script>
+const $ = (s, el = document) => el.querySelector(s);
+const $$ = (s, el = document) => [...el.querySelectorAll(s)];
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const store = {
+  get(k) { try { return localStorage.getItem(k); } catch { return null; } },
+  set(k, v) { try { v == null ? localStorage.removeItem(k) : localStorage.setItem(k, v); } catch {} },
+};
+const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
+const speed = () => +(store.get("speed") || 1);
+const mins = s => { s = Math.round(s || 0); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`; };
+
+let cfg = { voices: {} }, syllabus = null, active = null, pollTimer = null;
+let built = { topics: [], units: [] }, openUnits = new Set([0]), query = "", library = [];
+
+async function api(path, opts = {}) {
+  const r = await fetch(path, opts);
+  const body = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(body.detail || `Request failed (${r.status})`);
+  return body;
+}
+
+// ================================================================== landing
+function showLanding(error = "") {
+  syllabus = null; active = null; store.set("syllabus", null); clearTimeout(pollTimer);
+  $("#app").innerHTML = `
+  <section class="hero">
+    <div class="hero-canvas" id="herocanvas" role="img"
+         aria-label="Slides from generated lectures floating in a slowly turning ring, with chalk dust drifting past"></div>
+    <div class="hero-content">
+      <h1 class="display">Your syllabus, <em>taught</em> back to you.</h1>
+      <p class="lede">Upload the syllabus for any course. Pick a topic and Lectern writes the lecture, draws the
+        diagrams and tables, and records a narrator explaining it, slide by slide.</p>
+      <label class="drop glass" id="drop" tabindex="0">
+        <strong>Drop your syllabus here</strong>
+        <span class="muted">A PDF, phone photos of the pages (select them all at once, in order), or a .txt file.</span>
+        <input type="file" id="file" accept=".pdf,.txt,.jpg,.jpeg,.png,.webp,.heic,application/pdf,text/plain,image/*" multiple hidden>
+        <div class="row"><span class="btn" aria-hidden="true">Choose files</span>
+          <button type="button" class="link" id="pastetoggle">or paste the text</button></div>
+        <div id="pastebox" hidden>
+          <textarea id="paste" placeholder="Unit 1: Introduction&#10;Operating system concepts, system calls, process concept…"></textarea>
+          <div class="row"><button type="button" class="btn" id="read">Read syllabus</button></div>
+        </div>
+        <div class="busy" id="busy" hidden><span class="spinner"></span><span id="busytext"></span></div>
+        <p class="error" id="err" role="alert" style="margin:12px 0 0">${esc(error)}</p>
+      </label>
+    </div>
+    <span class="hint3d">Real frames from generated lectures. Move your mouse to tilt.</span>
+  </section>
+  <section class="below"><div class="recent" id="recent"></div></section>`;
+
+  startHero();
+  const drop = $("#drop"), file = $("#file");
+  drop.addEventListener("click", e => { if (e.target.closest("#pastebox, #pastetoggle, #read, textarea")) e.preventDefault(); });
+  drop.addEventListener("keydown", e => { if ((e.key === "Enter" || e.key === " ") && e.target === drop) { e.preventDefault(); file.click(); } });
+  ["dragenter", "dragover"].forEach(ev => drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.add("over"); }));
+  ["dragleave", "drop"].forEach(ev => drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.remove("over"); }));
+  drop.addEventListener("drop", e => e.dataTransfer.files.length && upload([...e.dataTransfer.files]));
+  file.addEventListener("change", () => file.files.length && upload([...file.files]));
+  $("#pastetoggle").onclick = e => { e.preventDefault(); $("#pastebox").hidden = false; $("#pastetoggle").hidden = true; $("#paste").focus(); };
+  $("#read").onclick = e => { e.preventDefault(); $("#paste").value.trim() ? upload(null, $("#paste").value) : ($("#err").textContent = "Paste the syllabus text first."); };
+  renderRecent();
+}
+
+function startHero() {
+  const go = () => { const el = $("#herocanvas"); if (el) window.lecternHero.start(el); };
+  if (window.lecternHero) go(); else addEventListener("lectern-hero-ready", go, { once: true });
+  // If the 3D module can't load at all, show a still slide instead.
+  setTimeout(() => { const el = $("#herocanvas"); if (el && !window.lecternHero) el.classList.add("no-webgl", "ready"); }, 3000);
+}
+
+function renderRecent() {
+  const box = $("#recent");
+  if (!box) return;
+  box.innerHTML = library.length ? `<h2>Your lectures</h2>` + library.slice(0, 6).map(libItem).join("") : "";
+  bindLibrary(box);
+}
+
+async function upload(files, text = "") {
+  const fd = new FormData();
+  if (files) files.forEach(f => fd.append("files", f)); else fd.append("text", text);
+  const photos = files ? files.filter(f => f.type.startsWith("image/") || /\.(heic|jpe?g|png|webp)$/i.test(f.name)).length : 0;
+  $("#err").textContent = ""; $("#busy").hidden = false;
+  const read = $("#read"); if (read) read.disabled = true;
+  $("#busytext").textContent = !files ? "Reading the syllabus…"
+    : photos ? `Reading ${photos} photo${photos > 1 ? "s" : ""}, about 5–10 seconds per page…`
+    : `Reading ${files.length > 1 ? files.length + " files" : files[0].name}…`;
+  try {
+    syllabus = await api("/api/syllabus", { method: "POST", body: fd });
+    store.set("syllabus", syllabus.id);
+    built = { topics: [], units: [] }; openUnits = new Set([0]); query = "";
+    showWorkspace(); refreshBuilt();
+  } catch (e) {
+    $("#err").textContent = e.message; $("#busy").hidden = true;
+    if (read) read.disabled = false;
+  }
+}
+
+// ================================================================== workspace
+function showWorkspace() {
+  window.lecternHero?.stop();
+  $("#app").innerHTML = `<div class="work"><aside class="side" id="side"></aside><section class="stage"><div class="stage-inner" id="stage"></div></section></div>`;
+  renderSide();
+  showPrompt();
+}
+
+function topicNo(ui, ti) { return `${ui + 1}.${ti + 1}`; }
+
+function renderSide() {
+  const side = $("#side");
+  if (!side || !syllabus) return;
+  $$("details.unit", side).forEach(d => d.open ? openUnits.add(+d.dataset.u) : openUnits.delete(+d.dataset.u));
+  const scroll = side.scrollTop, q = query.trim().toLowerCase();
+  let shown = 0;
+  const units = syllabus.units.map((u, ui) => {
+    const ready = (built.topics?.[ui] || []).filter(Boolean).length;
+    const topics = u.topics.map((t, ti) => ({ t, ti })).filter(x => !q || x.t.toLowerCase().includes(q) || u.title.toLowerCase().includes(q));
+    shown += topics.length;
+    if (q && !topics.length) return "";
+    return `
+    <details class="unit" data-u="${ui}" ${q || openUnits.has(ui) ? "open" : ""}>
+      <summary><span>${esc(u.title)}</span><span class="count ${ready === u.topics.length ? "full" : ""}" title="Topics with a finished video">${ready}/${u.topics.length}</span></summary>
+      <button class="whole ${active?.unit === ui && active.whole ? "active" : ""}" data-whole="${ui}">
+        ▶ Whole module as one video${built.units?.[ui] ? ' <span class="tick">✓</span>' : ""}</button>
+      <div class="topics">${topics.map(({ t, ti }) => `
+        <button class="topic ${active?.unit === ui && active.topic === ti ? "active" : ""}" data-u="${ui}" data-t="${ti}">
+          <span class="n">${topicNo(ui, ti)}</span><span>${esc(t)}</span>${built.topics?.[ui]?.[ti] ? '<span class="tick" aria-label="video ready">✓</span>' : "<span></span>"}
+        </button>`).join("")}</div>
+    </details>`;
+  }).join("");
+  const total = syllabus.units.reduce((n, u) => n + u.topics.length, 0);
+  side.innerHTML = `
+    <h2>Syllabus</h2>
+    <p class="course display">${esc(syllabus.course)}</p>
+    <p class="small muted" style="margin:0">${syllabus.units.length} units, ${total} topics · <button class="link small" id="newsyl">Use another syllabus</button></p>
+    <input class="search" id="search" type="search" placeholder="Find a topic" value="${esc(query)}" aria-label="Find a topic">
+    ${units}${q && !shown ? `<p class="nomatch">No topic matches “${esc(query)}”.</p>` : ""}
+    <details class="library" id="lib"><summary>Your lectures (${library.length})</summary><div id="libitems">${library.map(libItem).join("")}</div></details>`;
+  side.scrollTop = scroll;
+  $("#newsyl").onclick = () => showLanding();
+  const search = $("#search");
+  search.oninput = () => { query = search.value; renderSide(); const s = $("#search"); s.focus(); s.setSelectionRange(s.value.length, s.value.length); };
+  $$(".topic", side).forEach(b => b.onclick = () => generate(+b.dataset.u, +b.dataset.t));
+  $$(".whole", side).forEach(b => b.onclick = () => generateUnit(+b.dataset.whole));
+  bindLibrary(side);
+}
+
+function libItem(l) {
+  return `<button class="libitem" data-id="${l.id}">${l.kind === "unit" ? "▶ Full module: " : ""}${esc(l.topic)}
+    <small>${esc(l.course)} · ${mins(l.duration)}</small></button>`;
+}
+function bindLibrary(el) {
+  $$(".libitem", el).forEach(a => a.onclick = () => {
+    clearTimeout(pollTimer); active = null; window.lecternHero?.stop();
+    if (!$("#stage")) { $("#app").innerHTML = `<div class="work"><aside class="side" id="side" hidden></aside><section class="stage"><div class="stage-inner" id="stage"></div></section></div>`; $(".work").style.gridTemplateColumns = "1fr"; }
+    renderSide(); play(a.dataset.id);
+  });
+}
+
+async function refreshBuilt() {
+  if (!syllabus) return;
+  built = await api(`/api/syllabus/${syllabus.id}/status?voice=${encodeURIComponent(store.get("voice") || "")}`).catch(() => built);
+  renderSide();
+}
+async function loadLibrary() {
+  library = await api("/api/lectures").catch(() => []);
+  renderRecent(); renderSide();
+}
+
+function voiceSelect() {
+  const cur = store.get("voice") || cfg.default_voice;
+  return `<label class="voice">Narrator <select id="voice">${Object.entries(cfg.voices).map(([k, v]) =>
+    `<option value="${k}" ${k === cur ? "selected" : ""}>${esc(v)}</option>`).join("")}</select></label>`;
+}
+
+function showPrompt() {
+  const first = syllabus.units[0];
+  $("#stage").innerHTML = `<div class="empty">
+      <h1 class="display">Pick a topic to start.</h1>
+      <p>Click any topic on the left for a short lecture, about 3–5 minutes. Or use <b>Whole module as one video</b> to
+         join every topic in a module into one long lecture with chapters.</p>
+      <p class="muted small">The first time, each topic takes about a minute to make. After that it opens instantly.</p>
+      <div class="row" style="margin-top:22px">
+        <button class="btn" id="startfirst">Start with ${esc(topicNo(0, 0))} ${esc(first.topics[0])}</button>
+        ${voiceSelect()}
+      </div>
+    </div>`;
+  $("#startfirst").onclick = () => generate(0, 0);
+  $("#voice").onchange = e => { store.set("voice", e.target.value); refreshBuilt(); };
+}
+
+// ================================================================== making a lecture
+const STEPS = ["Writing the lecture script", "Checking it for mistakes", "Recording the narration",
+               "Drawing the slides", "Putting the video together", "Writing notes, quiz and exam questions"];
+function stepIndex(stage) {
+  if (/checking/i.test(stage)) return 1;
+  if (/narration/i.test(stage)) return 2;
+  if (/drawing|animating/i.test(stage)) return 3;
+  if (/putting|joining/i.test(stage)) return 4;
+  if (/notes and quiz/i.test(stage)) return 5;
+  if (/ready|already made/i.test(stage)) return 6;
+  return 0;
+}
+
+function workingView(kicker, title, intro) {
+  $("#stage").innerHTML = `
+    <div class="kicker">${esc(kicker)}</div><h1 class="display">${esc(title)}</h1>
+    <div class="screen"><canvas class="dust" id="dust" aria-hidden="true"></canvas><div class="working" id="working">
+      <h2 id="wtitle">${esc(intro)}</h2>
+      <ol class="steps" id="steps">${STEPS.map(s => `<li><span class="dot"></span><span>${s}</span></li>`).join("")}</ol>
+      <div class="bar"><i id="bar"></i></div>
+      <div class="detail" id="detail"></div>
+    </div></div>
+    <p class="error" id="err" role="alert"></p>`;
+  chalkDust($("#dust"));
+}
+
+// Chalk dust slowly swirling on the "making" screen. Stops by itself when the canvas is removed.
+function chalkDust(canvas) {
+  if (!canvas || reduceMotion) return;
+  const g = canvas.getContext("2d"), dpr = Math.min(devicePixelRatio, 2);
+  const P = Array.from({ length: 220 }, () => ({ a: Math.random() * 6.28, r: 0.15 + Math.random() * 0.55,
+    s: (0.0006 + Math.random() * 0.0016) * (Math.random() < .5 ? -1 : 1), z: Math.random(), o: Math.random() * 6.28 }));
+  const tick = t => {
+    if (!canvas.isConnected) return;
+    const w = canvas.clientWidth, h = canvas.clientHeight;
+    if (canvas.width !== w * dpr) { canvas.width = w * dpr; canvas.height = h * dpr; }
+    g.setTransform(dpr, 0, 0, dpr, 0, 0);
+    g.clearRect(0, 0, w, h);
+    for (const p of P) {
+      p.a += p.s;
+      const rr = p.r * Math.min(w, h) * (0.9 + 0.1 * Math.sin(t / 900 + p.o));
+      const x = w / 2 + Math.cos(p.a) * rr * 1.6, y = h / 2 + Math.sin(p.a) * rr * 0.7;
+      g.globalAlpha = 0.12 + 0.35 * p.z * (0.6 + 0.4 * Math.sin(t / 500 + p.o));
+      g.fillStyle = p.z > 0.93 ? "#f2d378" : "#efebdf";
+      g.beginPath(); g.arc(x, y, 0.6 + p.z * 1.8, 0, 6.28); g.fill();
+    }
+    requestAnimationFrame(tick);
+  };
+  requestAnimationFrame(tick);
+}
+
+function generate(unit, topic, regenerate = false) {
+  clearTimeout(pollTimer);
+  active = { unit, topic };
+  openUnits.add(unit); renderSide();
+  const u = syllabus.units[unit];
+  workingView(`${topicNo(unit, topic)} · ${u.title}`, u.topics[topic], "Making this lecture, usually 30–90 seconds");
+  startJob("/api/lectures", { syllabus_id: syllabus.id, unit, topic, regenerate }, () => generate(unit, topic));
+}
+
+function generateUnit(unit, regenerate = false) {
+  clearTimeout(pollTimer);
+  active = { unit, whole: true };
+  openUnits.add(unit); renderSide();
+  const u = syllabus.units[unit], left = u.topics.filter((_, ti) => !built.topics?.[unit]?.[ti]).length;
+  workingView(syllabus.course, `${u.title}: full lecture`,
+    left ? `${u.topics.length} topics, ${left} still to make (about a minute each). Topics already made are reused.`
+         : `All ${u.topics.length} topics are ready. Joining them now.`);
+  startJob("/api/units", { syllabus_id: syllabus.id, unit, regenerate }, () => generateUnit(unit));
+}
+
+async function startJob(url, body, retry) {
+  const key = JSON.stringify(active);
+  try {
+    const job = await api(url, { method: "POST", headers: { "Content-Type": "application/json" },
+                                 body: JSON.stringify({ ...body, voice: store.get("voice") || "" }) });
+    poll(job.id, key, retry);
+  } catch (e) { $("#err").textContent = e.message; }
+}
+
+let lastBuiltRefresh = 0;
+async function poll(jobId, key, retry) {
+  if (JSON.stringify(active) !== key) return;   // user moved on; the job keeps running on the server
+  let job;
+  try { job = await api(`/api/jobs/${jobId}`); }
+  catch (e) { $("#err").textContent = e.message; return; }
+  if (job.status === "done") { refreshBuilt(); loadLibrary(); return play(job.lecture_id, job.warning); }
+  if (job.status === "error") {
+    $("#working").innerHTML = `<h2>That lecture couldn't be made.</h2><p class="error">${esc(job.error)}</p>
+      <div class="row"><button class="btn" id="retry">Try again</button></div>`;
+    $("#retry").onclick = retry;
+    return;
+  }
+  // Whole-module jobs report "Topic 3 of 9: Name · stage".
+  const m = job.stage.match(/^Topic (\d+) of (\d+): (.*) · (.*)$/);
+  const inner = m ? m[4] : job.stage;
+  const idx = stepIndex(inner);
+  $$("#steps li").forEach((li, i) => { li.className = i < idx ? "done" : i === idx ? "now" : ""; });
+  if (m) $("#wtitle").textContent = `Topic ${m[1]} of ${m[2]}: ${m[3]}`;
+  else if (/introduction|joining/i.test(job.stage)) $("#wtitle").textContent = job.stage;
+  $("#detail").textContent = idx === 0 || /\(\d+\/\d+\)/.test(inner) ? inner : "";
+  // While the AI writes there's no real progress to report, so creep the bar so it doesn't look stuck.
+  const bar = $("#bar"), shown = parseFloat(bar.style.width) || 0;
+  bar.style.width = Math.max(job.progress, Math.min(job.progress + 6, shown + 0.4)) + "%";
+  if (m && Date.now() - lastBuiltRefresh > 8000) { lastBuiltRefresh = Date.now(); refreshBuilt(); }
+  pollTimer = setTimeout(() => poll(jobId, key, retry), 900);
+}
+
+// ================================================================== player
+function neighbours() {
+  if (!active || active.whole || !syllabus) return {};
+  const flat = syllabus.units.flatMap((u, ui) => u.topics.map((t, ti) => ({ ui, ti, t })));
+  const i = flat.findIndex(x => x.ui === active.unit && x.ti === active.topic);
+  return { prev: flat[i - 1], next: flat[i + 1] };
+}
+
+async function play(lectureId, warning = "") {
+  const meta = await api(`/api/lectures/${lectureId}`);
+  const base = `/media/${lectureId}/`, s = meta.script, unit = meta.kind === "unit";
+  const { prev, next } = neighbours();
+  $("#stage").innerHTML = `
+    <div class="kicker">${esc(meta.course)} · ${esc(meta.unit)}</div>
+    <h1 class="display">${esc(meta.title || s.title)}</h1>
+    ${meta.checked ? `<div class="checked"><b>✓ Double-checked</b><span>A second AI pass reviewed the code, tables and formulas${
+      meta.fixes?.length ? ` and fixed ${meta.fixes.length} thing${meta.fixes.length > 1 ? "s" : ""}.` : " and found nothing to fix."}</span>
+      ${meta.fixes?.length ? `<details><summary>See what was fixed</summary><ul>${meta.fixes.map(f => `<li>${esc(f)}</li>`).join("")}</ul></details>` : ""}</div>` : ""}
+    <div class="screen"><video controls autoplay playsinline preload="metadata" src="${base}lecture.mp4">
+      <track kind="captions" srclang="en" label="English" src="${base}lecture.vtt" default></video></div>
+    ${warning ? `<p class="warn">${esc(warning)}</p>` : ""}
+    <div class="toolbar">
+      <span class="speeds" role="group" aria-label="Playback speed">${[1, 1.25, 1.5, 2].map(r =>
+        `<button class="${r === speed() ? "on" : ""}" data-r="${r}">${r}×</button>`).join("")}</span>
+      <button class="btn ghost" id="cc" aria-pressed="true">Captions on</button>
+      <span class="muted small">${mins(meta.duration)} · ${unit ? meta.chapters.length - 1 + " topics" : s.slides.length + " slides"}</span>
+      <span class="spacer"></span>
+      ${active ? `<button class="link small" id="regen">Make a new version</button>` : ""}
+      <a class="btn ghost" href="${base}transcript.txt" download="${esc(meta.topic)} transcript.txt">Transcript</a>
+      <a class="btn" href="${base}lecture.mp4" download="${esc(meta.topic)}.mp4">Download MP4</a>
+    </div>
+    ${prev || next ? `<div class="nav">
+      ${prev ? `<button class="navbtn" id="prev"><small>Previous</small>${esc(topicNo(prev.ui, prev.ti))} ${esc(prev.t)}</button>` : ""}
+      ${next ? `<button class="navbtn next" id="next"><small>Next topic</small>${esc(topicNo(next.ui, next.ti))} ${esc(next.t)}</button>` : ""}
+    </div>` : ""}
+    <div class="tabs" role="tablist">
+      ${unit ? `<button role="tab" aria-selected="true" data-tab="chapters">Chapters</button>` : ""}
+      ${unit ? `<button role="tab" aria-selected="false" data-tab="sheet">Cheat sheet</button>` : ""}
+      <button role="tab" aria-selected="${unit ? "false" : "true"}" data-tab="transcript">Transcript</button>
+      ${unit ? "" : `<button role="tab" aria-selected="false" data-tab="notes">Notes</button>
+        <button role="tab" aria-selected="false" data-tab="quiz">Quiz</button>
+        <button role="tab" aria-selected="false" data-tab="exam">Exam questions</button>
+        <button role="tab" aria-selected="false" data-tab="outline">Slides</button>`}
+    </div>
+    <div class="panel" data-panel="sheet" hidden><div id="sheet"></div></div>
+    <div class="panel" data-panel="notes" hidden><div id="notes"></div></div>
+    <div class="panel" data-panel="quiz" hidden><div id="quiz"></div></div>
+    <div class="panel" data-panel="exam" hidden><div id="exam"></div></div>
+    <div class="panel" data-panel="chapters" ${unit ? "" : "hidden"}>${unit ? `<ol class="chapters">${meta.chapters.map(c =>
+        `<li><button data-t="${c.start}"><time>${mins(c.start)}</time><span>${esc(c.topic || c.title)}</span></button></li>`).join("")}</ol>` : ""}</div>
+    <div class="panel" data-panel="transcript" ${unit ? "hidden" : ""}><div class="transcript" id="transcript"><p class="muted">Loading transcript…</p></div></div>
+    <div class="panel outline" data-panel="outline" hidden>${unit ? "" : `<ol>${s.slides.map(sl =>
+        `<li><b>${esc(sl.title)}</b><ul>${sl.bullets.map(b => `<li>${esc(b.text)}</li>`).join("")}</ul></li>`).join("")}</ol>`}</div>`;
+
+  const video = $("#stage video");
+  const setRate = () => video.playbackRate = speed();
+  setRate(); video.addEventListener("loadedmetadata", setRate);
+  $$(".speeds button").forEach(b => b.onclick = () => {
+    store.set("speed", b.dataset.r); setRate();
+    $$(".speeds button").forEach(x => x.classList.toggle("on", x === b));
+  });
+  $$(".tabs button").forEach(t => t.onclick = () => {
+    $$(".tabs button").forEach(x => x.setAttribute("aria-selected", x === t));
+    $$(".panel").forEach(p => p.hidden = p.dataset.panel !== t.dataset.tab);
+  });
+  if (unit) loadSheet(lectureId); else loadStudy(lectureId);
+  if ($("#prev")) $("#prev").onclick = () => generate(prev.ui, prev.ti);
+  if ($("#next")) $("#next").onclick = () => generate(next.ui, next.ti);
+  const regen = $("#regen");
+  if (regen) regen.onclick = () => active.whole ? generateUnit(active.unit, true) : generate(active.unit, active.topic, true);
+
+  const seek = t => { video.currentTime = t + 0.05; video.play(); };
+  const chapters = $$(".chapters button");
+  chapters.forEach(b => b.onclick = () => seek(+b.dataset.t));
+  video.addEventListener("timeupdate", () => {
+    let cur = 0;
+    chapters.forEach((b, i) => { if (video.currentTime >= +b.dataset.t) cur = i; });
+    chapters.forEach((b, i) => b.classList.toggle("now", i === cur));
+  });
+
+  // Captions toggle + clickable transcript built from the caption track.
+  const track = $("#stage track").track;
+  $("#cc").onclick = () => {
+    const on = track.mode !== "showing";
+    track.mode = on ? "showing" : "hidden";
+    $("#cc").textContent = on ? "Captions on" : "Captions off";
+    $("#cc").setAttribute("aria-pressed", on);
+  };
+  const box = $("#transcript");
+  const buildTranscript = () => {
+    if (!box.isConnected) return true;   // user already moved on to another video
+    const cues = [...(track.cues || [])];
+    if (!cues.length) return false;
+    const paras = [[]];
+    cues.forEach((c, i) => { if (i && c.startTime - cues[i - 1].endTime > 0.2) paras.push([]); paras.at(-1).push(c); });
+    box.innerHTML = paras.map(p => `<p>${p.map(c => `<span data-t="${c.startTime}">${esc(c.text)}</span>`).join(" ")}</p>`).join("");
+    const spans = $$("span", box);
+    spans.forEach(sp => sp.onclick = () => seek(+sp.dataset.t));
+    track.addEventListener("cuechange", () => {
+      const now = track.activeCues?.[0];
+      spans.forEach(sp => sp.classList.toggle("now", !!now && Math.abs(+sp.dataset.t - now.startTime) < 0.01));
+      const cur = $("span.now", box);
+      if (cur && !box.hidden) box.scrollTop = cur.offsetTop - box.offsetTop - box.clientHeight / 3;
+    });
+    return true;
+  };
+  if (!buildTranscript()) {
+    $("#stage track").addEventListener("load", buildTranscript);
+    const tries = setInterval(() => { if (buildTranscript()) clearInterval(tries); }, 400);
+    setTimeout(() => clearInterval(tries), 8000);
+  }
+}
+
+// ================================================================== notes, quiz, exam, cheat sheet
+function pollTask(jobId, onStage, onDone, onError) {
+  api(`/api/jobs/${jobId}`).then(job => {
+    if (job.status === "done") return onDone();
+    if (job.status === "error") return onError(job.error);
+    onStage(job.stage, job.progress);
+    setTimeout(() => pollTask(jobId, onStage, onDone, onError), 1000);
+  }).catch(e => onError(e.message));
+}
+
+function makeButton(boxes, label, note, url, after) {
+  boxes.forEach(b => { if (b) b.innerHTML = `<div class="panelbar"><button class="btn">${label}</button><span class="muted small">${note}</span></div>`; });
+  boxes.forEach(b => b && ($("button", b).onclick = () => {
+    boxes.forEach(x => x && (x.innerHTML = `<div class="busy"><span class="spinner"></span><span class="tasktext">Starting…</span></div>`));
+    api(url, { method: "POST" }).then(job => pollTask(job.id,
+      stage => boxes.forEach(x => { const t = x && $(".tasktext", x); if (t) t.textContent = stage + "…"; }),
+      after,
+      err => boxes.forEach(x => x && (x.innerHTML = `<p class="error">${esc(err)}</p>`))))
+      .catch(e => boxes.forEach(x => x && (x.innerHTML = `<p class="error">${esc(e.message)}</p>`)));
+  }));
+}
+
+async function loadStudy(lid) {
+  const boxes = [$("#notes"), $("#quiz"), $("#exam")];
+  let study;
+  try { study = await api(`/api/lectures/${lid}/study`); }
+  catch {
+    return makeButton(boxes, "Make notes, quiz and exam questions",
+      "This lecture doesn't have notes yet. Takes about 15–30 seconds.", `/api/lectures/${lid}/study`, () => loadStudy(lid));
+  }
+  if (!$("#notes")) return;
+  renderNotes(study, lid); renderQuiz(study.quiz); renderExam(study.exam);
+  if (study.problems?.length) {
+    $("#notes").insertAdjacentHTML("afterbegin", `<div class="qcard" style="border-color:var(--error)">
+      <p class="error" style="margin:0 0 8px">⚠ The code check found a wrong answer in these notes:</p>
+      <ul class="small">${study.problems.map(p => `<li>${esc(p)}</li>`).join("")}</ul>
+      <div class="panelbar" id="redo"></div></div>`);
+    makeButton([$("#redo")], "Remake notes", "Writes them again with the checks on.",
+      `/api/lectures/${lid}/study?redo=true`, () => loadStudy(lid));
+  }
+}
+
+function renderNotes(st, lid) {
+  const n = st.notes;
+  $("#notes").innerHTML = `<div class="notes">
+    <div class="panelbar"><a class="btn" href="/notes/${lid}" target="_blank" rel="noopener">Open printable notes (save as PDF)</a>
+      ${st.fixes?.length ? `<details class="small muted"><summary>✓ Checked: ${st.fixes.length} correction${st.fixes.length > 1 ? "s" : ""}</summary>
+        <ul>${st.fixes.map(f => `<li>${esc(f)}</li>`).join("")}</ul></details>` : ""}</div>
+    <p class="overview">${esc(n.overview)}</p>
+    ${n.sections.map(s => `<h3>${esc(s.heading)}</h3><p>${esc(s.body)}</p>${s.points.length ? `<ul>${s.points.map(p => `<li>${esc(p)}</li>`).join("")}</ul>` : ""}`).join("")}
+    ${st.images?.length ? `<h3>Diagrams from the lecture</h3><div class="figs">${st.images.map(im =>
+      `<figure><img src="/media/${lid}/${esc(im.file)}" alt="${esc(im.title)}" loading="lazy"><figcaption>${esc(im.title)}</figcaption></figure>`).join("")}</div>` : ""}
+    ${n.key_terms.length ? `<h3>Key terms</h3><dl>${n.key_terms.map(k => `<dt>${esc(k.term)}</dt><dd>${esc(k.meaning)}</dd>`).join("")}</dl>` : ""}
+    ${n.worked_example ? `<h3>Worked example</h3><div class="box"><p><b>Problem.</b> ${esc(n.worked_example.problem)}</p>
+      <ol>${n.worked_example.steps.map(x => `<li>${esc(x)}</li>`).join("")}</ol>
+      <p>Answer: <span class="answer">${esc(n.worked_example.answer)}</span></p></div>` : ""}
+    ${n.mistakes.length ? `<h3>Common mistakes</h3><ul>${n.mistakes.map(m => `<li>${esc(m)}</li>`).join("")}</ul>` : ""}
+  </div>`;
+}
+
+function renderQuiz(quiz) {
+  const box = $("#quiz");
+  if (!quiz.length) { box.innerHTML = `<p class="muted">No quiz for this lecture.</p>`; return; }
+  let answered = 0, right = 0;
+  box.innerHTML = `<div class="quiz">
+    <div class="panelbar"><span class="score" id="score">Answer all ${quiz.length} questions</span><button class="link small" id="retake">Start over</button></div>
+    ${quiz.map((q, i) => `<div class="qcard" data-q="${i}"><p>${i + 1}. ${esc(q.question)}</p><div class="opts">
+      ${q.options.map((o, k) => `<button class="opt" data-k="${k}"><span>${"ABCD"[k]}</span><span>${esc(o)}</span></button>`).join("")}</div>
+      <p class="why" hidden>${esc(q.why)}</p></div>`).join("")}</div>`;
+  $$(".qcard", box).forEach(card => {
+    const q = quiz[+card.dataset.q];
+    $$(".opt", card).forEach(b => b.onclick = () => {
+      const k = +b.dataset.k;
+      $$(".opt", card).forEach((x, j) => { x.disabled = true; if (j === q.answer) x.classList.add("right"); });
+      if (k !== q.answer) b.classList.add("wrong"); else right++;
+      $(".why", card).hidden = false;
+      answered++;
+      $("#score", box).textContent = answered === quiz.length ? `You got ${right} of ${quiz.length} right` : `${right} right so far, ${quiz.length - answered} to go`;
+    });
+  });
+  $("#retake", box).onclick = () => renderQuiz(quiz);
+}
+
+function renderExam(exam) {
+  $("#exam").innerHTML = exam.length ? `<div class="exam notes">${exam.map((q, i) => `<div class="qcard">
+      <p>Q${i + 1}. ${esc(q.question)} <span class="marks">(${q.marks} marks)</span></p>
+      <details><summary>Show model answer</summary><ul>${q.answer.map(a => `<li>${esc(a)}</li>`).join("")}</ul></details>
+    </div>`).join("")}</div>` : `<p class="muted">No exam questions for this lecture.</p>`;
+}
+
+async function loadSheet(lid) {
+  const box = $("#sheet");
+  let sheet;
+  try { sheet = await api(`/api/lectures/${lid}/cheatsheet`); }
+  catch (e) {
+    return makeButton([box], "Make the cheat sheet", `${esc(e.message)} Takes about 15 seconds per topic.`,
+      `/api/lectures/${lid}/cheatsheet`, () => loadSheet(lid));
+  }
+  if (!$("#sheet")) return;
+  const video = $("#stage video");
+  box.innerHTML = `<div class="notes sheet">
+    <div class="panelbar"><a class="btn" href="/notes/${lid}" target="_blank" rel="noopener">Open printable cheat sheet (save as PDF)</a></div>
+    ${sheet.topics.map((t, i) => `<div class="stopic"><h4>${i + 1}. ${esc(t.topic)} <button class="link" data-t="${t.start}">Watch from ${mins(t.start)}</button></h4>
+      <p>${esc(t.overview)}</p>
+      ${t.key_points.length ? `<ul>${t.key_points.map(p => `<li>${esc(p)}</li>`).join("")}</ul>` : ""}
+      ${t.formulas.length ? `<p>${t.formulas.map(f => `<span class="formula">${esc(f)}</span>`).join("")}</p>` : ""}
+      ${t.terms.length ? `<dl>${t.terms.map(k => `<dt>${esc(k.term)}</dt><dd>${esc(k.meaning)}</dd>`).join("")}</dl>` : ""}
+    </div>`).join("")}</div>`;
+  $$("button[data-t]", box).forEach(b => b.onclick = () => { video.currentTime = +b.dataset.t + 0.05; video.play(); scrollTo({ top: 0, behavior: "smooth" }); });
+}
+
+// ================================================================== start
+$("#home").onclick = () => syllabus ? showWorkspace() : showLanding();
+(async function init() {
+  cfg = await api("/api/config").catch(() => cfg);
+  $("#demo").hidden = !cfg.demo_mode;
+  library = await api("/api/lectures").catch(() => []);
+  const sid = store.get("syllabus");
+  if (sid) {
+    try { syllabus = await api(`/api/syllabus/${sid}`); showWorkspace(); refreshBuilt(); return; } catch {}
+  }
+  showLanding(cfg.has_key ? "" : "Add your GROQ_API_KEY to the .env file and restart. Until then, the AI steps will fail.");
+})();
+</script>
+</body>
+</html>
