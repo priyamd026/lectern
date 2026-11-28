@@ -109,8 +109,11 @@ Rules:
 
 def parse_outline(text: str) -> dict:
     text = clean_text(text)
+    quick = quick_topics(text)
+    if quick:
+        return quick
     if len(text) < 30:
-        raise SyllabusError("That syllabus is too short. Paste the full list of units and topics.")
+        raise SyllabusError("Type a topic (like “Deadlocks”) or paste the full list of units and topics.")
     if settings.llm_provider == "mock":
         outline = heuristic_outline(text)
     else:
@@ -137,6 +140,16 @@ def sanitize_outline(outline: dict) -> dict:
         if title and topics:
             units.append({"title": title, "topics": topics})
     return {"course": s(outline.get("course"), 120) or "Your course", "units": units}
+
+
+def quick_topics(text: str) -> dict | None:
+    """One short line like "Deadlocks" or "K-maps, flip-flops" = topics to lecture on, no syllabus needed."""
+    if "\n" in text or len(text) > 120 or UNIT_RE.match(text):
+        return None
+    topics = [t.strip(" .") for t in re.split(r"[,;]", text) if len(t.strip(" .")) > 1]
+    if not topics or len(topics) > 8:
+        return None
+    return {"course": "Quick lectures", "units": [{"title": "Your topics", "topics": topics}]}
 
 
 UNIT_RE = re.compile(r"^\s*(unit|module|chapter|part)\s*[-–:.]?\s*([ivxlc\d]+)\b[\s:.–-]*(.*)$", re.I)

@@ -149,7 +149,21 @@
   .speeds button { background: none; border: 0; border-radius: 999px; padding: 6px 11px; color: var(--chalk-soft); font-size: 14px; }
   .speeds button.on { background: var(--yellow); color: #1c2a24; font-weight: 600; }
   .spacer { flex: 1; }
-  .nav { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-top: 22px; }
+  .cc { background: none; border: 1.5px solid var(--line); border-radius: 8px; padding: 5px 9px; font: 600 13px/1 Inter, sans-serif; color: var(--chalk-dim); letter-spacing: .04em; }
+  .cc.on { border-color: var(--chalk-soft); color: var(--chalk); }
+  .more { position: relative; }
+  .more summary { list-style: none; cursor: pointer; }
+  .more summary::-webkit-details-marker { display: none; }
+  .more summary::after { content: ""; width: 6px; height: 6px; border: solid currentColor; border-width: 0 1.5px 1.5px 0; transform: translateY(-2px) rotate(45deg); margin-left: 2px; }
+  .more[open] summary::after { transform: translateY(1px) rotate(-135deg); }
+  .menu { position: absolute; right: 0; top: calc(100% + 8px); z-index: 5; min-width: 260px; padding: 6px; border-radius: 12px;
+          background: var(--board-raised); border: 1px solid var(--line); box-shadow: 0 16px 40px rgba(6, 12, 10, .45);
+          animation: menu-in .16s cubic-bezier(.2, .8, .2, 1); transform-origin: top right; }
+  @keyframes menu-in { from { opacity: 0; transform: translateY(-4px) scale(.98); } }
+  .menu a, .menu button { display: block; width: 100%; text-align: left; background: none; border: 0; border-radius: 8px; padding: 10px 12px; color: var(--chalk); text-decoration: none; font-weight: 500; }
+  .menu a:hover, .menu button:hover, .menu a:focus-visible, .menu button:focus-visible { background: var(--board-deep); }
+  .menu small { display: block; font-weight: 400; color: var(--chalk-soft); font-size: 13px; margin-top: 2px; }
+  .nav { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-top: 36px; }
   .navbtn { text-align: left; background: var(--board-deep); border: 1px solid var(--line); border-radius: var(--r); padding: 14px 18px; color: var(--chalk); }
   .navbtn:hover { border-color: var(--chalk-dim); }
   .navbtn small { display: block; color: var(--chalk-dim); font-size: 13px; margin-bottom: 2px; }
@@ -265,17 +279,18 @@ function showLanding(error = "") {
          aria-label="Slides from generated lectures floating in a slowly turning ring, with chalk dust drifting past"></div>
     <div class="hero-content">
       <h1 class="display">Your syllabus, <em>taught</em> back to you.</h1>
-      <p class="lede">Upload the syllabus for any course. Pick a topic and Lectern writes the lecture, draws the
-        diagrams and tables, and records a narrator explaining it, slide by slide.</p>
+      <p class="lede">Upload the syllabus for any course and pick a topic. Lectern writes the lecture, draws the
+        diagrams and records a narrator explaining it, then gives you notes, a quiz and exam questions to revise with.
+        Every lecture is double-checked before it's recorded.</p>
       <label class="drop glass" id="drop" tabindex="0">
         <strong>Drop your syllabus here</strong>
         <span class="muted">A PDF, phone photos of the pages (select them all at once, in order), or a .txt file.</span>
         <input type="file" id="file" accept=".pdf,.txt,.jpg,.jpeg,.png,.webp,.heic,application/pdf,text/plain,image/*" multiple hidden>
         <div class="row"><span class="btn" aria-hidden="true">Choose files</span>
-          <button type="button" class="link" id="pastetoggle">or paste the text</button></div>
+          <button type="button" class="link" id="pastetoggle">or type a topic</button></div>
         <div id="pastebox" hidden>
-          <textarea id="paste" placeholder="Unit 1: Introduction&#10;Operating system concepts, system calls, process concept…"></textarea>
-          <div class="row"><button type="button" class="btn" id="read">Read syllabus</button></div>
+          <textarea id="paste" placeholder="Type one topic, like: Deadlocks in operating systems&#10;&#10;Or paste a whole syllabus:&#10;Unit 1: Introduction&#10;Operating system concepts, system calls, process concept…"></textarea>
+          <div class="row"><button type="button" class="btn" id="read">Continue</button></div>
         </div>
         <div class="busy" id="busy" hidden><span class="spinner"></span><span id="busytext"></span></div>
         <p class="error" id="err" role="alert" style="margin:12px 0 0">${esc(error)}</p>
@@ -294,7 +309,7 @@ function showLanding(error = "") {
   drop.addEventListener("drop", e => e.dataTransfer.files.length && upload([...e.dataTransfer.files]));
   file.addEventListener("change", () => file.files.length && upload([...file.files]));
   $("#pastetoggle").onclick = e => { e.preventDefault(); $("#pastebox").hidden = false; $("#pastetoggle").hidden = true; $("#paste").focus(); };
-  $("#read").onclick = e => { e.preventDefault(); $("#paste").value.trim() ? upload(null, $("#paste").value) : ($("#err").textContent = "Paste the syllabus text first."); };
+  $("#read").onclick = e => { e.preventDefault(); $("#paste").value.trim() ? upload(null, $("#paste").value) : ($("#err").textContent = "Type a topic or paste a syllabus first."); };
   renderRecent();
 }
 
@@ -557,17 +572,18 @@ async function play(lectureId, warning = "") {
     <div class="toolbar">
       <span class="speeds" role="group" aria-label="Playback speed">${[1, 1.25, 1.5, 2].map(r =>
         `<button class="${r === speed() ? "on" : ""}" data-r="${r}">${r}×</button>`).join("")}</span>
-      <button class="btn ghost" id="cc" aria-pressed="true">Captions on</button>
+      <button class="cc on" id="cc" aria-pressed="true" title="Captions">CC</button>
       <span class="muted small">${mins(meta.duration)} · ${unit ? meta.chapters.length - 1 + " topics" : s.slides.length + " slides"}</span>
       <span class="spacer"></span>
-      ${active ? `<button class="link small" id="regen">Make a new version</button>` : ""}
-      <a class="btn ghost" href="${base}transcript.txt" download="${esc(meta.topic)} transcript.txt">Transcript</a>
-      <a class="btn" href="${base}lecture.mp4" download="${esc(meta.topic)}.mp4">Download MP4</a>
+      <details class="more" id="more">
+        <summary class="btn ghost">More</summary>
+        <div class="menu" role="menu">
+          <a role="menuitem" href="${base}transcript.txt" download="${esc(meta.topic)} transcript.txt">Download transcript (.txt)</a>
+          ${active ? `<button role="menuitem" id="regen">Make a new version<small>Replaces this video. Uses about ${unit ? "a minute per topic" : "a minute"} of AI time.</small></button>` : ""}
+        </div>
+      </details>
+      <a class="btn" href="${base}lecture.mp4" download="${esc(meta.topic)}.mp4">Download video</a>
     </div>
-    ${prev || next ? `<div class="nav">
-      ${prev ? `<button class="navbtn" id="prev"><small>Previous</small>${esc(topicNo(prev.ui, prev.ti))} ${esc(prev.t)}</button>` : ""}
-      ${next ? `<button class="navbtn next" id="next"><small>Next topic</small>${esc(topicNo(next.ui, next.ti))} ${esc(next.t)}</button>` : ""}
-    </div>` : ""}
     <div class="tabs" role="tablist">
       ${unit ? `<button role="tab" aria-selected="true" data-tab="chapters">Chapters</button>` : ""}
       ${unit ? `<button role="tab" aria-selected="false" data-tab="sheet">Cheat sheet</button>` : ""}
@@ -585,7 +601,11 @@ async function play(lectureId, warning = "") {
         `<li><button data-t="${c.start}"><time>${mins(c.start)}</time><span>${esc(c.topic || c.title)}</span></button></li>`).join("")}</ol>` : ""}</div>
     <div class="panel" data-panel="transcript" ${unit ? "hidden" : ""}><div class="transcript" id="transcript"><p class="muted">Loading transcript…</p></div></div>
     <div class="panel outline" data-panel="outline" hidden>${unit ? "" : `<ol>${s.slides.map(sl =>
-        `<li><b>${esc(sl.title)}</b><ul>${sl.bullets.map(b => `<li>${esc(b.text)}</li>`).join("")}</ul></li>`).join("")}</ol>`}</div>`;
+        `<li><b>${esc(sl.title)}</b><ul>${sl.bullets.map(b => `<li>${esc(b.text)}</li>`).join("")}</ul></li>`).join("")}</ol>`}</div>
+    ${prev || next ? `<div class="nav">
+      ${prev ? `<button class="navbtn" id="prev"><small>Previous</small>${esc(topicNo(prev.ui, prev.ti))} ${esc(prev.t)}</button>` : ""}
+      ${next ? `<button class="navbtn next" id="next"><small>Next topic</small>${esc(topicNo(next.ui, next.ti))} ${esc(next.t)}</button>` : ""}
+    </div>` : ""}`;
 
   const video = $("#stage video");
   const setRate = () => video.playbackRate = speed();
@@ -601,6 +621,9 @@ async function play(lectureId, warning = "") {
   if (unit) loadSheet(lectureId); else loadStudy(lectureId);
   if ($("#prev")) $("#prev").onclick = () => generate(prev.ui, prev.ti);
   if ($("#next")) $("#next").onclick = () => generate(next.ui, next.ti);
+  const more = $("#more");
+  document.addEventListener("click", e => { if (more?.open && !more.contains(e.target)) more.open = false; });
+  more?.addEventListener("keydown", e => { if (e.key === "Escape") { more.open = false; $("summary", more).focus(); } });
   const regen = $("#regen");
   if (regen) regen.onclick = () => active.whole ? generateUnit(active.unit, true) : generate(active.unit, active.topic, true);
 
@@ -618,7 +641,7 @@ async function play(lectureId, warning = "") {
   $("#cc").onclick = () => {
     const on = track.mode !== "showing";
     track.mode = on ? "showing" : "hidden";
-    $("#cc").textContent = on ? "Captions on" : "Captions off";
+    $("#cc").classList.toggle("on", on);
     $("#cc").setAttribute("aria-pressed", on);
   };
   const box = $("#transcript");
